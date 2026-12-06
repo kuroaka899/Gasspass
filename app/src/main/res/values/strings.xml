@@ -48,7 +48,7 @@
     <string name="dl_done">Yeay, udah kelar bub! Cek folder Download/Gaspass 💕</string>
     <string name="dl_failed">Yah, unduhannya gagal bub 🥹 coba Ambil Media lagi ya</string>
     <string name="popup_title">Hello Guys 👋</string>
-    <string name="popup_msg">Apk nih masih tahap pengembangan.\nSorry ya kalau ada bug/error 🙏</string>
+    <string name="popup_msg">Makasih banget udah mau nyobain apk ini 💕\n\nApk nih masih tahap pengembangan, jadi masih ada beberapa fitur yang belum sempurna.\n\nSorry ya kalau ada bug/error... 🙏 Pelan-pelan bakal terus gue perbaiki dan gue tambahin fitur baru biar makin nyaman dipakai. Tetap sabar ya, ditunggu update selanjutnya ✨</string>
     <string name="popup_dev">Dev</string>
     <string name="popup_close">Tutup</string>
 </resources>
