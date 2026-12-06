@@ -121,6 +121,7 @@ class MainActivity : AppCompatActivity() {
     // ------------------------------------------------------------ tabs
 
     private fun selectTab(download: Boolean) {
+        if (!download) downloader.pause()
         paneSkip.visibility = if (download) View.GONE else View.VISIBLE
         paneDl.visibility = if (download) View.VISIBLE else View.GONE
         styleTab(tabSkip, !download)

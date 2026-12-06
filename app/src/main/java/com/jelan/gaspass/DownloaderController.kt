@@ -19,6 +19,8 @@ import android.view.ViewOutlineProvider
 import android.view.inputmethod.EditorInfo
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.MediaController
+import android.widget.VideoView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -73,6 +75,7 @@ class DownloaderController(
     private val card: View = activity.findViewById(R.id.dlResult)
     private val thumb: ImageView = activity.findViewById(R.id.dlThumb)
     private val play: View = activity.findViewById(R.id.dlPlay)
+    private val video: VideoView = activity.findViewById(R.id.dlVideo)
     private val tvPlatform: TextView = activity.findViewById(R.id.dlPlatform)
     private val tvDuration: TextView = activity.findViewById(R.id.dlDuration)
     private val tvAuthor: TextView = activity.findViewById(R.id.dlAuthor)
@@ -100,6 +103,8 @@ class DownloaderController(
         btnPaste.setOnClickListener { paste() }
         btnFetch.setOnClickListener { fetch() }
         btnDownload.setOnClickListener { download() }
+        play.setOnClickListener { startPlayback() }
+        thumb.setOnClickListener { if (play.visibility == View.VISIBLE) startPlayback() }
         etUrl.setOnEditorActionListener { _, id, _ ->
             if (id == EditorInfo.IME_ACTION_GO) { fetch(); true } else false
         }
@@ -210,6 +215,7 @@ class DownloaderController(
     private fun showResult(m: MediaInfo) {
         setLoading(false)
         media = m
+        stopPlayback()
         tvError.visibility = View.GONE
 
         tvPlatform.text = m.platform.replaceFirstChar { it.uppercase() }
@@ -217,7 +223,7 @@ class DownloaderController(
         setOrHide(tvAuthor, m.author)
         setOrHide(tvMusic, m.music?.let { "♫  $it" })
         tvTitle.text = m.title
-        play.visibility = if (m.formats.any { it.kind == "video" }) View.VISIBLE else View.GONE
+        play.visibility = if (m.formats.any { (it.kind == "video" || it.kind == "audio") && it.direct }) View.VISIBLE else View.GONE
 
         val hasStats = listOf(m.views, m.likes, m.comments, m.shares).any { it != null }
         stats.visibility = if (hasStats) View.VISIBLE else View.GONE
@@ -326,6 +332,58 @@ class DownloaderController(
             row.setBackgroundResource(if (on) R.drawable.bg_format_selected else R.drawable.bg_format)
             radio.setImageResource(if (on) R.drawable.radio_on else R.drawable.radio_off)
         }
+    }
+
+    // ------------------------------------------------------------ playback
+
+    private fun streamHeaders(url: String, cookie: String): Map<String, String> {
+        val h = HashMap<String, String>()
+        h["User-Agent"] = OmdownClient.USER_AGENT
+        if (Uri.parse(url).host.orEmpty().endsWith("omdown.site")) {
+            h["Origin"] = OmdownClient.ORIGIN
+            h["Referer"] = OmdownClient.REFERER
+            if (cookie.isNotEmpty()) h["Cookie"] = cookie
+        }
+        return h
+    }
+
+    private fun startPlayback() {
+        val m = media ?: return
+        val f = m.formats.getOrNull(selected)?.takeIf { it.direct && (it.kind == "video" || it.kind == "audio") }
+            ?: m.formats.firstOrNull { it.direct && it.kind == "video" }
+            ?: m.formats.firstOrNull { it.direct && it.kind == "audio" }
+        val url = f?.downloadUrl
+        if (url == null) {
+            Toast.makeText(activity, "Tidak ada video yang bisa diputar", Toast.LENGTH_SHORT).show()
+            return
+        }
+        Toast.makeText(activity, "Memuat video…", Toast.LENGTH_SHORT).show()
+        play.visibility = View.GONE
+        video.visibility = View.VISIBLE
+        video.setMediaController(MediaController(activity).also { it.setAnchorView(video) })
+        video.setOnPreparedListener { mp ->
+            mp.isLooping = false
+            thumb.visibility = View.INVISIBLE
+            video.start()
+        }
+        video.setOnCompletionListener { play.visibility = View.VISIBLE }
+        video.setOnErrorListener { _, _, _ ->
+            stopPlayback()
+            Toast.makeText(activity, "Video tidak bisa diputar di sini, coba unduh saja", Toast.LENGTH_LONG).show()
+            true
+        }
+        video.setVideoURI(Uri.parse(url), streamHeaders(url, m.cookie))
+    }
+
+    private fun stopPlayback() {
+        try { video.stopPlayback() } catch (e: Exception) { }
+        video.visibility = View.GONE
+        thumb.visibility = View.VISIBLE
+    }
+
+    /** Dipanggil saat user pindah tab supaya video berhenti. */
+    fun pause() {
+        if (video.isPlaying) video.pause()
     }
 
     // ------------------------------------------------------------ download

@@ -496,6 +496,13 @@
                         android:contentDescription="@null"
                         android:scaleType="centerCrop" />
 
+                    <VideoView
+                        android:id="@+id/dlVideo"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:layout_gravity="center"
+                        android:visibility="gone" />
+
                     <TextView
                         android:id="@+id/dlPlatform"
                         android:layout_width="wrap_content"

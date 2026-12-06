@@ -334,13 +334,13 @@ object OmdownClient {
 
         val parsed = ArrayList<JSONObject>()
         for (i in 0 until rawFormats.length()) rawFormats.optJSONObject(i)?.let { parsed.add(it) }
-        fun isDirect(f: JSONObject) = Regex("^https?://", RegexOption.IGNORE_CASE).containsMatchIn(f.str("downloadUrl") ?: "")
+        fun isDirect(f: JSONObject) = Regex("^https?://", RegexOption.IGNORE_CASE).containsMatchIn(abs(f.str("downloadUrl")) ?: "")
         val directAudio = parsed.filter { it.str("kind") == "audio" && isDirect(it) }
 
         val formats = ArrayList<MediaFormat>()
         for (f in parsed) {
             val id = f.str("id") ?: continue
-            val dl = f.str("downloadUrl")
+            val dl = abs(f.str("downloadUrl"))
             val kind = f.str("kind") ?: "video"
             val ext = (f.str("ext") ?: when (kind) {
                 "audio" -> "mp3"
@@ -358,14 +358,14 @@ object OmdownClient {
                 val audioCount = Regex("(\\d+)\\s*(?:lagu|audio|mp3|musik|music)", RegexOption.IGNORE_CASE)
                     .find(sub)?.groupValues?.get(1)?.toIntOrNull() ?: 0
                 directAudio.take(audioCount).forEachIndexed { n, a ->
-                    list.add(MediaFile(a.str("downloadUrl")!!, "audio", "$base-audio${n + 1}.mp3"))
+                    list.add(MediaFile(abs(a.str("downloadUrl"))!!, "audio", "$base-audio${n + 1}.mp3"))
                 }
                 files = list
                 direct = null
             } else if (id == "all-playlist" || dl == "all-playlist") {
                 archive = "playlist"
                 files = directAudio.mapIndexed { n, a ->
-                    MediaFile(a.str("downloadUrl")!!, "audio", "${safeName(a.str("label") ?: base)}-${n + 1}.mp3")
+                    MediaFile(abs(a.str("downloadUrl"))!!, "audio", "${safeName(a.str("label") ?: base)}-${n + 1}.mp3")
                 }
                 direct = null
             }
