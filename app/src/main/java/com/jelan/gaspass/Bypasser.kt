@@ -48,15 +48,10 @@ object Bypasser {
         "gplinks" to listOf("gplinks.co"),
         "lootlabs" to listOf("loot-link.com", "lootdest.org", "loot-links.com"),
         "shorte_st" to listOf("shorte.st"),
-        "sub4unlock" to listOf("sub4unlock.com", "sub2unlock.com", "sub2unlock.net", "subs4unlock.com"),
+        "sub4unlock" to listOf("sub4unlock.com", "sub2unlock.com", "sub2unlock.net"),
         "bitly" to listOf("bit.ly"),
         "tinyurl" to listOf("tinyurl.com"),
-        "mboost" to listOf("mboost.me"),
-        "move2link" to listOf("move2link.com", "move2link.id"),
-        "link2unlock" to listOf("link2unlock.com"),
-        "platoboost" to listOf("platoboost.com", "platoboost.net"),
-        "rekonise" to listOf("rekonise.com"),
-        "earnlinks" to listOf("earnlinks.in", "earnlinks.com")
+        "mboost" to listOf("mboost.me")
     )
 
     private class HttpResult(val status: Int, val body: String, val setCookies: List<String>)
