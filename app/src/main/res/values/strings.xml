@@ -19,4 +19,23 @@
     <string name="clipboard_empty">Clipboard kosong</string>
     <string name="footer">Gasspass by Mujotz</string>
     <string name="splash_loading">Memuat</string>
+    <string name="tab_skip">Skip Link</string>
+    <string name="tab_dl">Download All-in-one</string>
+    <string name="dl_badge">26 PLATFORM</string>
+    <string name="dl_hero_title">Download All-in-One</string>
+    <string name="dl_hero_sub">Bebas unduh video, audio, dan foto kualitas terbaik dari 26 platform langsung di satu tempat</string>
+    <string name="dl_hint">Tempel link TikTok, IG, YouTube…</string>
+    <string name="dl_btn_fetch">Ambil Media</string>
+    <string name="dl_loading">Mengambil media…</string>
+    <string name="dl_choose">Pilih format, lalu unduh.</string>
+    <string name="dl_btn_download">Unduh</string>
+    <string name="dl_started">Unduhan dimulai, cek notifikasi</string>
+    <string name="dl_started_many">%1$d file mulai diunduh, cek notifikasi</string>
+    <string name="dl_no_format">Tidak ada format yang bisa diunduh</string>
+    <string name="dl_platform_title">Platform yang didukung</string>
+    <string name="dl_platform_sub">Video, audio, dan foto dari satu tempat</string>
+    <string name="dl_stat_views">Tayangan</string>
+    <string name="dl_stat_likes">Suka</string>
+    <string name="dl_stat_comments">Komentar</string>
+    <string name="dl_stat_shares">Bagikan</string>
 </resources>

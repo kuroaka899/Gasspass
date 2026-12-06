@@ -40,6 +40,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvResult: TextView
     private lateinit var cardResult: View
     private lateinit var providerList: LinearLayout
+    private lateinit var downloader: DownloaderController
+    private lateinit var tabSkip: TextView
+    private lateinit var tabDl: TextView
+    private lateinit var paneSkip: View
+    private lateinit var paneDl: View
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,6 +64,14 @@ class MainActivity : AppCompatActivity() {
         tvProvider = findViewById(R.id.tvProvider)
         tvResult = findViewById(R.id.tvResult)
         cardResult = findViewById(R.id.cardResult)
+
+        downloader = DownloaderController(this, executor)
+        tabSkip = findViewById(R.id.tabSkip)
+        tabDl = findViewById(R.id.tabDl)
+        paneSkip = findViewById(R.id.paneSkip)
+        paneDl = findViewById(R.id.paneDl)
+        tabSkip.setOnClickListener { selectTab(false) }
+        tabDl.setOnClickListener { selectTab(true) }
 
         btnPaste.setOnClickListener { pasteFromClipboard() }
         btnBypass.setOnClickListener { startBypass() }
@@ -95,8 +108,30 @@ class MainActivity : AppCompatActivity() {
         if (intent == null || intent.action != Intent.ACTION_SEND) return
         val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return
         val found = Regex("https?://\\S+", RegexOption.IGNORE_CASE).find(text)?.value ?: text.trim()
+        if (DownloadPlatforms.matches(found)) {
+            selectTab(true)
+            downloader.fetchUrl(found)
+            return
+        }
+        selectTab(false)
         etUrl.setText(found)
         startBypass()
+    }
+
+    // ------------------------------------------------------------ tabs
+
+    private fun selectTab(download: Boolean) {
+        paneSkip.visibility = if (download) View.GONE else View.VISIBLE
+        paneDl.visibility = if (download) View.VISIBLE else View.GONE
+        styleTab(tabSkip, !download)
+        styleTab(tabDl, download)
+    }
+
+    private fun styleTab(tab: TextView, active: Boolean) {
+        val c = ContextCompat.getColor(this, if (active) R.color.on_gold else R.color.text_secondary)
+        tab.setBackgroundResource(if (active) R.drawable.bg_tab_selected else 0)
+        tab.setTextColor(c)
+        tab.compoundDrawableTintList = android.content.res.ColorStateList.valueOf(c)
     }
 
     private fun pasteFromClipboard() {
