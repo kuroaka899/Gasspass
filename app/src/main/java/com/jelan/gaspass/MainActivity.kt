@@ -90,6 +90,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         handleSharedIntent(intent)
+
+        // popup info tiap aplikasi dibuka (bukan saat rotasi layar)
+        if (savedInstanceState == null) DevPopup.show(this)
     }
 
     override fun onNewIntent(intent: Intent) {

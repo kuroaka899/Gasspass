@@ -47,4 +47,8 @@
     <string name="dl_prog_pct">%1$d%% • jangan ditutup dulu ya bub~</string>
     <string name="dl_done">Yeay, udah kelar bub! Cek folder Download/Gaspass 💕</string>
     <string name="dl_failed">Yah, unduhannya gagal bub 🥹 coba Ambil Media lagi ya</string>
+    <string name="popup_title">Hello Guys 👋</string>
+    <string name="popup_msg">Apk nih masih tahap pengembangan.\nSorry ya kalau ada bug/error 🙏</string>
+    <string name="popup_dev">Dev</string>
+    <string name="popup_close">Tutup</string>
 </resources>
