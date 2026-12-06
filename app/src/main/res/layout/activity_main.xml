@@ -67,7 +67,7 @@
                 android:id="@+id/tabSkip"
                 android:layout_width="0dp"
                 android:layout_height="46dp"
-                android:layout_weight="0.85"
+                android:layout_weight="1"
                 android:background="@drawable/bg_tab_selected"
                 android:drawableStart="@drawable/ic_bolt"
                 android:drawablePadding="8dp"
@@ -85,7 +85,7 @@
                 android:layout_width="0dp"
                 android:layout_height="46dp"
                 android:layout_marginStart="4dp"
-                android:layout_weight="1.15"
+                android:layout_weight="1"
                 android:drawableStart="@drawable/ic_download"
                 android:drawablePadding="8dp"
                 android:drawableTint="@color/text_secondary"
@@ -158,43 +158,12 @@
         </LinearLayout>
 
         <!-- Loading -->
-        <LinearLayout
+        <com.jelan.gaspass.LoadingCard
             android:id="@+id/loadingBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="16dp"
-            android:visibility="gone">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/loading_process"
-                android:textColor="@color/gold"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/loading_wait"
-                android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
-
-            <com.google.android.material.progressindicator.LinearProgressIndicator
-                android:id="@+id/progress"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:indeterminate="true"
-                app:indicatorColor="@color/gold"
-                app:trackColor="@color/stroke"
-                app:trackCornerRadius="6dp"
-                app:trackThickness="6dp" />
-        </LinearLayout>
+            android:visibility="gone" />
 
         <!-- Error -->
         <TextView
@@ -423,43 +392,13 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Loading -->
-            <LinearLayout
+            <!-- Loading (ambil media) -->
+            <com.jelan.gaspass.LoadingCard
                 android:id="@+id/dlLoading"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:background="@drawable/bg_card"
-                android:orientation="vertical"
-                android:padding="16dp"
-                android:visibility="gone">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/dl_loading"
-                    android:textColor="@color/gold"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/loading_wait"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
-
-                <com.google.android.material.progressindicator.LinearProgressIndicator
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:indeterminate="true"
-                    app:indicatorColor="@color/gold"
-                    app:trackColor="@color/stroke"
-                    app:trackCornerRadius="6dp"
-                    app:trackThickness="6dp" />
-            </LinearLayout>
+                android:visibility="gone" />
 
             <!-- Error -->
             <TextView
@@ -655,6 +594,14 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:orientation="vertical" />
+
+                <com.jelan.gaspass.LoadingCard
+                    android:id="@+id/dlProgress"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginBottom="6dp"
+                    android:visibility="gone" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/dlDownload"

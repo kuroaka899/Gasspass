@@ -8,6 +8,8 @@ import android.graphics.BitmapFactory
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.text.Spannable
 import android.text.SpannableString
 import android.text.style.ForegroundColorSpan
@@ -22,7 +24,6 @@ import android.widget.LinearLayout
 import android.widget.MediaController
 import android.widget.VideoView
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.google.android.material.button.MaterialButton
@@ -70,7 +71,10 @@ class DownloaderController(
     private val btnPaste: MaterialButton = activity.findViewById(R.id.dlPaste)
     private val btnFetch: MaterialButton = activity.findViewById(R.id.dlFetch)
     private val btnDownload: MaterialButton = activity.findViewById(R.id.dlDownload)
-    private val loading: View = activity.findViewById(R.id.dlLoading)
+    private val loading: LoadingCard = activity.findViewById(R.id.dlLoading)
+    private val progressCard: LoadingCard = activity.findViewById(R.id.dlProgress)
+    private val handler = Handler(Looper.getMainLooper())
+    private var polling = false
     private val tvError: TextView = activity.findViewById(R.id.dlError)
     private val card: View = activity.findViewById(R.id.dlResult)
     private val thumb: ImageView = activity.findViewById(R.id.dlThumb)
@@ -128,7 +132,7 @@ class DownloaderController(
         val clip = cm.primaryClip
         val text = if (clip != null && clip.itemCount > 0) clip.getItemAt(0).coerceToText(activity)?.toString()?.trim() else null
         if (text.isNullOrEmpty()) {
-            Toast.makeText(activity, R.string.clipboard_empty, Toast.LENGTH_SHORT).show()
+            CuteToast.show(activity, activity.getString(R.string.clipboard_empty))
         } else {
             etUrl.setText(text)
             etUrl.setSelection(etUrl.text?.length ?: 0)
@@ -166,6 +170,7 @@ class DownloaderController(
             showError(activity.getString(R.string.err_empty))
             return
         }
+        loading.setMessage(activity.getString(R.string.dl_fetch_title), activity.getString(R.string.dl_fetch_sub))
         setLoading(true)
         executor.execute {
             try {
@@ -354,10 +359,10 @@ class DownloaderController(
             ?: m.formats.firstOrNull { it.direct && it.kind == "audio" }
         val url = f?.downloadUrl
         if (url == null) {
-            Toast.makeText(activity, "Tidak ada video yang bisa diputar", Toast.LENGTH_SHORT).show()
+            CuteToast.show(activity, "Yah, nggak ada video yang bisa diputar nih bub 🥺")
             return
         }
-        Toast.makeText(activity, "Memuat video…", Toast.LENGTH_SHORT).show()
+        CuteToast.show(activity, "Bentar ya bub, videonya lagi disiapin… 🎬")
         play.visibility = View.GONE
         video.visibility = View.VISIBLE
         video.setMediaController(MediaController(activity).also { it.setAnchorView(video) })
@@ -369,7 +374,7 @@ class DownloaderController(
         video.setOnCompletionListener { play.visibility = View.VISIBLE }
         video.setOnErrorListener { _, _, _ ->
             stopPlayback()
-            Toast.makeText(activity, "Video tidak bisa diputar di sini, coba unduh saja", Toast.LENGTH_LONG).show()
+            CuteToast.show(activity, "Huhu videonya nggak mau main di sini, unduh aja yuk bub 🥹", long = true)
             true
         }
         video.setVideoURI(Uri.parse(url), streamHeaders(url, m.cookie))
@@ -391,7 +396,7 @@ class DownloaderController(
     private fun safe(s: String) =
         s.replace(Regex("[\\\\/:*?\"<>|]+"), "_").replace(Regex("\\s+"), " ").trim().take(80).ifEmpty { "gaspass" }
 
-    private fun enqueue(dm: DownloadManager, url: String, fileName: String, title: String, cookie: String) {
+    private fun enqueue(dm: DownloadManager, url: String, fileName: String, title: String, cookie: String): Long {
         val req = DownloadManager.Request(Uri.parse(url))
             .setTitle(title)
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
@@ -405,7 +410,7 @@ class DownloaderController(
             req.addRequestHeader("Referer", OmdownClient.REFERER)
             if (cookie.isNotEmpty()) req.addRequestHeader("Cookie", cookie)
         }
-        dm.enqueue(req)
+        return dm.enqueue(req)
     }
 
     private fun download() {
@@ -414,19 +419,83 @@ class DownloaderController(
         val dm = activity.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
         val base = safe(m.title)
         try {
+            val ids = ArrayList<Long>()
             when {
                 f.direct -> {
-                    enqueue(dm, f.downloadUrl!!, "$base-${safe(f.id)}.${f.ext}", m.title, m.cookie)
-                    Toast.makeText(activity, R.string.dl_started, Toast.LENGTH_SHORT).show()
+                    ids.add(enqueue(dm, f.downloadUrl!!, "$base-${safe(f.id)}.${f.ext}", m.title, m.cookie))
+                    CuteToast.show(activity, activity.getString(R.string.dl_started))
                 }
                 f.files.isNotEmpty() -> {
-                    f.files.forEach { enqueue(dm, it.url, it.name, m.title, m.cookie) }
-                    Toast.makeText(activity, activity.getString(R.string.dl_started_many, f.files.size), Toast.LENGTH_SHORT).show()
+                    f.files.forEach { ids.add(enqueue(dm, it.url, it.name, m.title, m.cookie)) }
+                    CuteToast.show(activity, activity.getString(R.string.dl_started_many, f.files.size))
                 }
-                else -> Toast.makeText(activity, R.string.dl_no_format, Toast.LENGTH_SHORT).show()
+                else -> CuteToast.show(activity, activity.getString(R.string.dl_no_format))
             }
+            if (ids.isNotEmpty()) trackDownloads(dm, ids)
         } catch (e: Exception) {
-            Toast.makeText(activity, "Gagal memulai unduhan: ${e.message}", Toast.LENGTH_LONG).show()
+            CuteToast.show(activity, "Aduh unduhannya gagal mulai bub 😭 (${e.message})")
         }
+    }
+
+    // ------------------------------------------------------------ progress unduhan
+
+    private fun trackDownloads(dm: DownloadManager, ids: List<Long>) {
+        progressCard.setMessage(activity.getString(R.string.dl_prog_title), activity.getString(R.string.dl_prog_sub))
+        progressCard.visibility = View.VISIBLE
+        btnDownload.isEnabled = false
+        polling = true
+        val tick = object : Runnable {
+            override fun run() {
+                if (!polling) return
+                var done = 0
+                var failed = false
+                var so = 0L
+                var total = 0L
+                var totalKnown = true
+                val q = DownloadManager.Query().setFilterById(*ids.toLongArray())
+                dm.query(q)?.use { c ->
+                    val iStatus = c.getColumnIndex(DownloadManager.COLUMN_STATUS)
+                    val iSo = c.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)
+                    val iTotal = c.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
+                    while (c.moveToNext()) {
+                        when (c.getInt(iStatus)) {
+                            DownloadManager.STATUS_SUCCESSFUL -> { done++; so += c.getLong(iSo); total += c.getLong(iSo) }
+                            DownloadManager.STATUS_FAILED -> failed = true
+                            else -> {
+                                so += c.getLong(iSo)
+                                val t = c.getLong(iTotal)
+                                if (t > 0) total += t else totalKnown = false
+                            }
+                        }
+                    }
+                }
+                when {
+                    failed -> { finishTracking(); CuteToast.show(activity, activity.getString(R.string.dl_failed), long = true) }
+                    done >= ids.size -> { finishTracking(); CuteToast.show(activity, activity.getString(R.string.dl_done), long = true) }
+                    else -> {
+                        if (totalKnown && total > 0) {
+                            val pct = ((so * 100) / total).toInt()
+                            progressCard.setProgress(pct)
+                            progressCard.setSub(activity.getString(R.string.dl_prog_pct, pct))
+                        } else {
+                            progressCard.showIndeterminate()
+                        }
+                        handler.postDelayed(this, 400L)
+                    }
+                }
+            }
+        }
+        handler.post(tick)
+    }
+
+    private fun finishTracking() {
+        polling = false
+        progressCard.visibility = View.GONE
+        btnDownload.isEnabled = true
+    }
+
+    fun destroy() {
+        polling = false
+        handler.removeCallbacksAndMessages(null)
     }
 }

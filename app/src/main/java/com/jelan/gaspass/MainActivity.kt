@@ -12,7 +12,6 @@ import android.view.inputmethod.EditorInfo
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.ChipGroup
@@ -57,6 +56,8 @@ class MainActivity : AppCompatActivity() {
         btnOpen = findViewById(R.id.btnOpen)
         btnShare = findViewById(R.id.btnShare)
         loadingBox = findViewById(R.id.loadingBox)
+        (loadingBox as LoadingCard).setMessage(getString(R.string.bp_loading_title), getString(R.string.bp_loading_sub))
+        MascotFrames.preload(this)
         providerList = findViewById(R.id.providerList)
         findViewById<TextView>(R.id.tvTitle).text = Branding.title(this)
         buildProviderList()
@@ -100,6 +101,7 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         executor.shutdownNow()
+        downloader.destroy()
     }
 
     // ------------------------------------------------------------ input
@@ -144,7 +146,7 @@ class MainActivity : AppCompatActivity() {
             null
         }
         if (text.isNullOrEmpty()) {
-            Toast.makeText(this, R.string.clipboard_empty, Toast.LENGTH_SHORT).show()
+            CuteToast.show(this, this.getString(R.string.clipboard_empty))
         } else {
             etUrl.setText(text)
             etUrl.setSelection(etUrl.text?.length ?: 0)
@@ -253,7 +255,7 @@ class MainActivity : AppCompatActivity() {
         val url = resultUrl ?: return
         val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.setPrimaryClip(ClipData.newPlainText("Gaspass", url))
-        Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
+        CuteToast.show(this, this.getString(R.string.copied))
     }
 
     private fun openResult() {
@@ -261,7 +263,7 @@ class MainActivity : AppCompatActivity() {
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         } catch (e: ActivityNotFoundException) {
-            Toast.makeText(this, R.string.err_no_browser, Toast.LENGTH_SHORT).show()
+            CuteToast.show(this, this.getString(R.string.err_no_browser))
         }
     }
 
