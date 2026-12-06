@@ -3,6 +3,10 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// Diisi otomatis oleh GitHub Actions (dari tag vX.Y.Z dan nomor run)
+val appVersionName: String = (project.findProperty("appVersionName") as String?) ?: "1.0.0"
+val appVersionCode: Int = (project.findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 1
+
 android {
     namespace = "com.jelan.gaspass"
     compileSdk = 34
@@ -11,15 +15,24 @@ android {
         applicationId = "com.jelan.gaspass"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
+    }
+
+    signingConfigs {
+        // Key tetap supaya setiap versi bisa saling meng-update
+        create("release") {
+            storeFile = file("gaspass.jks")
+            storePassword = "gaspass123"
+            keyAlias = "gaspass"
+            keyPassword = "gaspass123"
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Ditandatangani dengan debug key supaya APK release langsung bisa diinstall
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 

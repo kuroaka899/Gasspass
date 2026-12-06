@@ -10,5 +10,4 @@
 app/build/
 *.apk
 *.aab
-*.jks
-*.keystore
+app/gaspass.jks

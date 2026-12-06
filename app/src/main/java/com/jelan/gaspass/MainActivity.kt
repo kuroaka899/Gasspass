@@ -1,5 +1,6 @@
 package com.jelan.gaspass
 
+import android.animation.ValueAnimator
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -7,15 +8,24 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.DecelerateInterpolator
+import android.view.animation.OvershootInterpolator
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.FileProvider
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
+import com.google.android.material.progressindicator.CircularProgressIndicator
 import com.google.android.material.textfield.TextInputEditText
+import java.io.File
+import java.util.Locale
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -68,6 +78,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         handleSharedIntent(intent)
+        checkForUpdate()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -158,6 +169,223 @@ class MainActivity : AppCompatActivity() {
         cardResult.visibility = View.GONE
         tvError.text = msg
         tvError.visibility = View.VISIBLE
+    }
+
+    // ------------------------------------------------------------ update
+
+    @Suppress("DEPRECATION")
+    private fun currentVersionName(): String {
+        return try {
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "0"
+        } catch (e: Exception) {
+            "0"
+        }
+    }
+
+    private fun checkForUpdate() {
+        val current = currentVersionName()
+        Thread {
+            val info = try {
+                Updater.check(current)
+            } catch (e: Exception) {
+                null
+            }
+            if (info != null) {
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) showUpdateSheet(info)
+                }
+            }
+        }.start()
+    }
+
+    private fun showUpdateSheet(info: UpdateInfo) {
+        val dialog = BottomSheetDialog(this)
+        val view = layoutInflater.inflate(R.layout.dialog_update, null)
+
+        val contentGroup = view.findViewById<View>(R.id.contentGroup)
+        val progressGroup = view.findViewById<View>(R.id.progressGroup)
+        val ringBox = view.findViewById<View>(R.id.ringBox)
+        val ring = view.findViewById<CircularProgressIndicator>(R.id.ringProgress)
+        val tvPercent = view.findViewById<TextView>(R.id.tvPercent)
+        val tvStatus = view.findViewById<TextView>(R.id.tvStatus)
+        val tvBytes = view.findViewById<TextView>(R.id.tvBytes)
+        val tvTitle = view.findViewById<TextView>(R.id.tvUpdTitle)
+        val tvSize = view.findViewById<TextView>(R.id.tvUpdSize)
+        val tvNotes = view.findViewById<TextView>(R.id.tvUpdNotes)
+        val btnUpdate = view.findViewById<MaterialButton>(R.id.btnUpdate)
+        val btnLater = view.findViewById<MaterialButton>(R.id.btnLater)
+
+        val totalMb = info.sizeBytes / 1048576.0
+        var shownPercent = 0
+        var hasProgress = false
+        var pulse: ValueAnimator? = null
+
+        tvTitle.text = getString(R.string.update_title, info.version)
+        tvSize.text = if (totalMb > 0) String.format(Locale.US, "%.1f MB", totalMb) else ""
+        tvNotes.text = info.notes
+
+        fun animatePercent(to: Int) {
+            val from = shownPercent
+            shownPercent = to
+            ValueAnimator.ofInt(from, to).apply {
+                duration = 300
+                addUpdateListener { tvPercent.text = "${it.animatedValue as Int}%" }
+                start()
+            }
+        }
+
+        fun startPulse() {
+            pulse?.cancel()
+            pulse = ValueAnimator.ofFloat(1f, 1.06f).apply {
+                duration = 900
+                repeatCount = ValueAnimator.INFINITE
+                repeatMode = ValueAnimator.REVERSE
+                interpolator = AccelerateDecelerateInterpolator()
+                addUpdateListener {
+                    val scale = it.animatedValue as Float
+                    ringBox.scaleX = scale
+                    ringBox.scaleY = scale
+                }
+                start()
+            }
+        }
+
+        fun showProgressUi() {
+            dialog.setCancelable(false)
+            contentGroup.animate().alpha(0f).translationY(-24f).setDuration(220).withEndAction {
+                contentGroup.visibility = View.GONE
+                progressGroup.alpha = 0f
+                progressGroup.translationY = 40f
+                progressGroup.visibility = View.VISIBLE
+                progressGroup.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setDuration(320)
+                    .setInterpolator(DecelerateInterpolator())
+                    .start()
+                startPulse()
+            }.start()
+        }
+
+        fun showContentUi() {
+            pulse?.cancel()
+            ringBox.scaleX = 1f
+            ringBox.scaleY = 1f
+            contentGroup.animate().cancel()
+            progressGroup.visibility = View.GONE
+            contentGroup.alpha = 1f
+            contentGroup.translationY = 0f
+            contentGroup.visibility = View.VISIBLE
+            ring.isIndeterminate = true
+            tvPercent.text = "0%"
+            tvStatus.setText(R.string.update_connecting)
+            tvBytes.text = ""
+            shownPercent = 0
+            hasProgress = false
+            dialog.setCancelable(true)
+            btnUpdate.isEnabled = true
+            btnLater.isEnabled = true
+        }
+
+        fun onProgress(percent: Int) {
+            if (percent < 0) return
+            if (!hasProgress) {
+                hasProgress = true
+                ring.isIndeterminate = false
+                tvStatus.setText(R.string.update_downloading)
+            }
+            ring.setProgressCompat(percent, true)
+            animatePercent(percent)
+            tvBytes.text = if (totalMb > 0) {
+                String.format(Locale.US, "%.1f / %.1f MB", totalMb * percent / 100.0, totalMb)
+            } else {
+                ""
+            }
+        }
+
+        fun finishUi(onDone: () -> Unit) {
+            pulse?.cancel()
+            if (ring.isIndeterminate) ring.isIndeterminate = false
+            ring.setProgressCompat(100, true)
+            animatePercent(100)
+            tvStatus.setText(R.string.update_ready)
+            tvBytes.text = ""
+            ringBox.animate()
+                .scaleX(1.18f)
+                .scaleY(1.18f)
+                .setDuration(220)
+                .setInterpolator(OvershootInterpolator())
+                .withEndAction {
+                    ringBox.animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .setDuration(200)
+                        .withEndAction { ringBox.postDelayed({ onDone() }, 450) }
+                        .start()
+                }
+                .start()
+        }
+
+        btnLater.setOnClickListener { dialog.dismiss() }
+        btnUpdate.setOnClickListener {
+            btnUpdate.isEnabled = false
+            btnLater.isEnabled = false
+            showProgressUi()
+
+            val dir = File(cacheDir, "updates")
+            dir.mkdirs()
+            val dest = File(dir, "Gaspass-${info.version}.apk")
+
+            Thread {
+                try {
+                    val cached = dest.exists() && info.sizeBytes > 0 && dest.length() == info.sizeBytes
+                    if (!cached) {
+                        Updater.download(info.downloadUrl, dest) { percent ->
+                            runOnUiThread { onProgress(percent) }
+                        }
+                    }
+                    runOnUiThread {
+                        finishUi {
+                            dialog.dismiss()
+                            installApk(dest)
+                        }
+                    }
+                } catch (e: Exception) {
+                    runOnUiThread {
+                        showContentUi()
+                        Toast.makeText(this, R.string.update_failed, Toast.LENGTH_LONG).show()
+                    }
+                }
+            }.start()
+        }
+
+        dialog.setOnDismissListener { pulse?.cancel() }
+        dialog.setContentView(view)
+        dialog.show()
+    }
+
+    private fun installApk(file: File) {
+        if (!packageManager.canRequestPackageInstalls()) {
+            Toast.makeText(this, R.string.allow_install, Toast.LENGTH_LONG).show()
+            try {
+                startActivity(
+                    Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))
+                )
+            } catch (e: ActivityNotFoundException) {
+                // abaikan
+            }
+            return
+        }
+        try {
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+        } catch (e: Exception) {
+            Toast.makeText(this, R.string.update_failed, Toast.LENGTH_LONG).show()
+        }
     }
 
     // ------------------------------------------------------------ result actions

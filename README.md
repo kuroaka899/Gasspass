@@ -18,6 +18,18 @@ Aplikasi ini bergantung pada layanan tersebut; kalau layanannya mati atau beruba
 3. Setelah hijau, unduh APK dari **Artifacts → Gaspass-APK** (`Gaspass-debug.apk` / `Gaspass-release.apk`).
 4. Opsional: push tag `v1.0.0` untuk otomatis membuat GitHub Release berisi APK.
 
+## Update otomatis di dalam app
+Saat dibuka, app mengecek **GitHub Releases** terbaru di `Jelan/Gaspass` (ubah `GITHUB_OWNER` / `GITHUB_REPO` di `Updater.kt` kalau nama repo beda). Kalau ada versi lebih baru, muncul popup berisi versi, ukuran, dan catatan rilis, lalu tombol **Update** mengunduh dan memasang APK-nya.
+
+Cara rilis versi baru:
+```
+git tag v1.0.1
+git push origin v1.0.1
+```
+Workflow otomatis membuat Release berisi `Gaspass-release.apk`, dengan versi dari nama tag. Repo harus **public**.
+
+APK release ditandatangani dengan `app/gaspass.jks` (key tetap) supaya update bisa menimpa versi lama. Karena file ini ikut di repo, kalau mau lebih aman pindahkan ke GitHub Secrets.
+
 Workflow memakai Gradle 8.7 langsung dari Actions, jadi tidak perlu `gradle-wrapper.jar`.
 
 ## Build lokal

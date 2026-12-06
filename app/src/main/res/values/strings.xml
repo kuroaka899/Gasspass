@@ -13,5 +13,13 @@
     <string name="err_no_browser">Tidak ada aplikasi untuk membuka link</string>
     <string name="copied">Link disalin</string>
     <string name="clipboard_empty">Clipboard kosong</string>
+    <string name="update_title">Versi %1$s tersedia</string>
+    <string name="update_connecting">Menghubungkan…</string>
+    <string name="update_downloading">Mengunduh update…</string>
+    <string name="update_ready">Menyiapkan installer…</string>
+    <string name="btn_update">Update</string>
+    <string name="btn_later">Nanti</string>
+    <string name="update_failed">Gagal mengunduh update, coba lagi</string>
+    <string name="allow_install">Izinkan Gaspass menginstall aplikasi, lalu tekan Update lagi</string>
     <string name="footer">Powered by sannxyz.my.id • Gaspass by Jelan</string>
 </resources>
