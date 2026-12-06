@@ -162,6 +162,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
+        hideKeyboard(etUrl)
         setLoading(true)
         executor.execute {
             try {

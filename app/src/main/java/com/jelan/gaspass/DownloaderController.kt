@@ -170,6 +170,7 @@ class DownloaderController(
             showError(activity.getString(R.string.err_empty))
             return
         }
+        activity.hideKeyboard(etUrl)
         loading.setMessage(activity.getString(R.string.dl_fetch_title), activity.getString(R.string.dl_fetch_sub))
         setLoading(true)
         executor.execute {
