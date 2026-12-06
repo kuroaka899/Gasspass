@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Gaspass</string>
+    <string name="subtitle">Bypass all link — SafelinkU, Sub4Unlock, Linkvertise, Bit.ly, TinyURL, ShrinkMe, MBoost, Ouo, dan lainnya</string>
+    <string name="hint_url">Tempel URL skip link di sini</string>
+    <string name="btn_paste">Tempel</string>
+    <string name="btn_bypass">Bypass</string>
+    <string name="btn_copy">Salin</string>
+    <string name="btn_open">Buka</string>
+    <string name="btn_share">Bagikan</string>
+    <string name="result_title">Link tujuan</string>
+    <string name="err_empty">Masukkan URL terlebih dahulu</string>
+    <string name="err_no_browser">Tidak ada aplikasi untuk membuka link</string>
+    <string name="copied">Link disalin</string>
+    <string name="clipboard_empty">Clipboard kosong</string>
+    <string name="footer">Powered by sannxyz.my.id • Gaspass by Jelan</string>
+</resources>
